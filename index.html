@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculators — convert, split, percent, dates</title>
+<style>
+  :root{
+    --bg: #FAFAF7;
+    --surface: #FFFFFF;
+    --ink: #1C1C1A;
+    --ink-soft: #6B6B66;
+    --line: #E6E5E0;
+    --accent: #2D6A4F;
+    --accent-soft: #E7F1EC;
+    --mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap{
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 48px 20px 80px;
+  }
+
+  header{
+    margin-bottom: 32px;
+  }
+
+  h1{
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px;
+  }
+
+  header p{
+    margin:0;
+    color: var(--ink-soft);
+    font-size: 15px;
+  }
+
+  nav{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 24px;
+  }
+
+  nav button{
+    flex: 1 1 30%;
+    border:none;
+    background: transparent;
+    padding: 10px 8px;
+    border-radius: 7px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+
+  nav button:hover{ color: var(--ink); }
+
+  nav button.active{
+    background: var(--accent);
+    color: #fff;
+  }
+
+  nav button:focus-visible,
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .panel{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px;
+    display:none;
+  }
+
+  .panel.active{ display:block; }
+
+  .panel h2{
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--ink-soft);
+    margin: 0 0 18px;
+    font-weight: 700;
+  }
+
+  .row{
+    display:flex;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .field{
+    flex:1;
+    display:flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  label{
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+
+  input[type="number"], input[type="date"], select{
+    width:100%;
+    padding: 10px 12px;
+    font-size: 15px;
+    font-family: var(--sans);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .modes{
+    display:flex;
+    gap: 8px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .modes button{
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink-soft);
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor:pointer;
+    font-family: var(--sans);
+  }
+
+  .modes button.active{
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .display{
+    margin-top: 6px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 16px 18px;
+    font-family: var(--mono);
+  }
+
+  .display .result{
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1.3;
+    word-break: break-word;
+  }
+
+  .display .sub{
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-top: 4px;
+    font-family: var(--sans);
+  }
+
+  .swap-btn{
+    align-self: flex-end;
+    margin-bottom: 14px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    width: 38px;
+    height: 38px;
+    font-size: 16px;
+    cursor: pointer;
+    color: var(--ink-soft);
+  }
+
+  .hint{
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 10px;
+  }
+
+  footer{
+    text-align:center;
+    color: var(--ink-soft);
+    font-size: 12px;
+    margin-top: 28px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <h1>Calculators</h1>
+  </header>
+
+  <nav id="tabs">
+    <button class="active" data-panel="convert">Convert</button>
+    <button data-panel="split">Split Bill</button>
+    <button data-panel="percent">Percent</button>
+    <button data-panel="dates">Dates</button>
+    <button data-panel="age">Age</button>
+    <button data-panel="temp">Temperature</button>
+  </nav>
+
+  <!-- UNIT CONVERTER -->
+  <section class="panel active" id="convert">
+    <h2>Unit converter</h2>
+    <div class="row">
+      <div class="field">
+        <label for="conv-category">Category</label>
+        <select id="conv-category">
+          <option value="length">Length</option>
+          <option value="weight">Weight</option>
+          <option value="volume">Volume</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="conv-value">Amount</label>
+        <input type="number" id="conv-value" value="1" step="any">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="conv-from">From</label>
+        <select id="conv-from"></select>
+      </div>
+      <button class="swap-btn" id="conv-swap" title="Swap units" aria-label="Swap units">⇄</button>
+      <div class="field">
+        <label for="conv-to">To</label>
+        <select id="conv-to"></select>
+      </div>
+    </div>
+    <div class="display">
+      <div class="result" id="conv-result">—</div>
+    </div>
+  </section>
+
+  <!-- BILL SPLITTER -->
+  <section class="panel" id="split">
+    <h2>Bill &amp; tip splitter</h2>
+    <div class="row">
+      <div class="field">
+        <label for="split-bill">Bill amount</label>
+        <input type="number" id="split-bill" value="100" min="0" step="any">
+      </div>
+      <div class="field">
+        <label for="split-tip">Tip %</label>
+        <input type="number" id="split-tip" value="15" min="0" step="any">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="split-people">Number of people</label>
+        <input type="number" id="split-people" value="1" min="1" step="1">
+      </div>
+    </div>
+    <div class="display">
+      <div class="result" id="split-result">—</div>
+      <div class="sub" id="split-sub"></div>
+    </div>
+  </section>
+
+  <!-- PERCENTAGE -->
+  <section class="panel" id="percent">
+    <h2>Percentage calculator</h2>
+    <div class="modes" id="percent-modes">
+      <button class="active" data-mode="of">X% of Y</button>
+      <button data-mode="what">X is what % of Y</button>
+      <button data-mode="change">% change from X to Y</button>
+    </div>
+
+    <div id="percent-of">
+      <div class="row">
+        <div class="field">
+          <label for="p-of-x">Percent</label>
+          <input type="number" id="p-of-x" value="15" step="any">
+        </div>
+        <div class="field">
+          <label for="p-of-y">Of value</label>
+          <input type="number" id="p-of-y" value="200" step="any">
+        </div>
+      </div>
+    </div>
+
+    <div id="percent-what" style="display:none">
+      <div class="row">
+        <div class="field">
+          <label for="p-what-x">Value</label>
+          <input type="number" id="p-what-x" value="30" step="any">
+        </div>
+        <div class="field">
+          <label for="p-what-y">Out of</label>
+          <input type="number" id="p-what-y" value="200" step="any">
+        </div>
+      </div>
+    </div>
+
+    <div id="percent-change" style="display:none">
+      <div class="row">
+        <div class="field">
+          <label for="p-change-x">From</label>
+          <input type="number" id="p-change-x" value="80" step="any">
+        </div>
+        <div class="field">
+          <label for="p-change-y">To</label>
+          <input type="number" id="p-change-y" value="100" step="any">
+        </div>
+      </div>
+    </div>
+
+    <div class="display">
+      <div class="result" id="percent-result">—</div>
+    </div>
+  </section>
+
+  <!-- DATES -->
+  <section class="panel" id="dates">
+    <h2>Date calculator</h2>
+    <div class="modes" id="date-modes">
+      <button class="active" data-mode="between">Days between</button>
+      <button data-mode="add">Add / subtract days</button>
+    </div>
+
+    <div id="date-between">
+      <div class="row">
+        <div class="field">
+          <label for="d-start">Start date</label>
+          <input type="date" id="d-start">
+        </div>
+        <div class="field">
+          <label for="d-end">End date</label>
+          <input type="date" id="d-end">
+        </div>
+      </div>
+    </div>
+
+    <div id="date-add" style="display:none">
+      <div class="row">
+        <div class="field">
+          <label for="d-base">Base date</label>
+          <input type="date" id="d-base">
+        </div>
+        <div class="field">
+          <label for="d-offset">Days to add (use minus to subtract)</label>
+          <input type="number" id="d-offset" value="30" step="1">
+        </div>
+      </div>
+    </div>
+
+    <div class="display">
+      <div class="result" id="date-result">—</div>
+    </div>
+  </section>
+
+  <!-- AGE CALCULATOR -->
+  <section class="panel" id="age">
+    <h2>Age calculator</h2>
+    <div class="row">
+      <div class="field">
+        <label for="age-birth">Date of birth</label>
+        <input type="date" id="age-birth">
+      </div>
+      <div class="field">
+        <label for="age-on">As of</label>
+        <input type="date" id="age-on">
+      </div>
+    </div>
+    <div class="display">
+      <div class="result" id="age-result">—</div>
+      <div class="sub" id="age-sub"></div>
+    </div>
+  </section>
+
+  <!-- TEMPERATURE -->
+  <section class="panel" id="temp">
+    <h2>Temperature converter</h2>
+    <div class="row">
+      <div class="field">
+        <label for="temp-value">Amount</label>
+        <input type="number" id="temp-value" value="0" step="any">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="temp-from">From</label>
+        <select id="temp-from">
+          <option value="c">Celsius (°C)</option>
+          <option value="f">Fahrenheit (°F)</option>
+          <option value="k">Kelvin (K)</option>
+        </select>
+      </div>
+      <button class="swap-btn" id="temp-swap" title="Swap units" aria-label="Swap units">⇄</button>
+      <div class="field">
+        <label for="temp-to">To</label>
+        <select id="temp-to">
+          <option value="c">Celsius (°C)</option>
+          <option value="f" selected>Fahrenheit (°F)</option>
+          <option value="k">Kelvin (K)</option>
+        </select>
+      </div>
+    </div>
+    <div class="display">
+      <div class="result" id="temp-result">—</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+
+  // ---------- TAB NAVIGATION ----------
+  const tabButtons = document.querySelectorAll('#tabs button');
+  const panels = document.querySelectorAll('.panel');
+  tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabButtons.forEach(b => b.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.panel).classList.add('active');
+    });
+  });
+
+  // ---------- UNIT CONVERTER ----------
+  const UNITS = {
+    length: {
+      base: 'm',
+      units: {
+        mm: 0.001, cm: 0.01, m: 1, km: 1000,
+        in: 0.0254, ft: 0.3048, yd: 0.9144, mi: 1609.344
+      }
+    },
+    weight: {
+      base: 'kg',
+      units: {
+        mg: 0.000001, g: 0.001, kg: 1, t: 1000,
+        oz: 0.0283495, lb: 0.453592
+      }
+    },
+    volume: {
+      base: 'l',
+      units: {
+        ml: 0.001, l: 1,
+        'fl oz': 0.0295735, cup: 0.236588, pt: 0.473176,
+        qt: 0.946353, gal: 3.78541
+      }
+    },
+    temperature: {
+      base: 'c',
+      units: { c: 'c', f: 'f', k: 'k' }
+    }
+  };
+
+  const convCategory = document.getElementById('conv-category');
+  const convFrom = document.getElementById('conv-from');
+  const convTo = document.getElementById('conv-to');
+  const convValue = document.getElementById('conv-value');
+  const convResult = document.getElementById('conv-result');
+  const convSwap = document.getElementById('conv-swap');
+
+  function populateUnitSelects(){
+    const cat = convCategory.value;
+    const keys = Object.keys(UNITS[cat].units);
+    convFrom.innerHTML = keys.map(k => `<option value="${k}">${k}</option>`).join('');
+    convTo.innerHTML = keys.map(k => `<option value="${k}">${k}</option>`).join('');
+    convFrom.value = keys[0];
+    convTo.value = keys[1] || keys[0];
+    runConvert();
+  }
+
+  function convertTemp(value, from, to){
+    let celsius;
+    if (from === 'c') celsius = value;
+    if (from === 'f') celsius = (value - 32) * 5/9;
+    if (from === 'k') celsius = value - 273.15;
+
+    if (to === 'c') return celsius;
+    if (to === 'f') return celsius * 9/5 + 32;
+    if (to === 'k') return celsius + 273.15;
+  }
+
+  function runConvert(){
+    const cat = convCategory.value;
+    const from = convFrom.value;
+    const to = convTo.value;
+    const val = parseFloat(convValue.value);
+
+    if (isNaN(val)){
+      convResult.textContent = '—';
+      return;
+    }
+
+    let result;
+    if (cat === 'temperature'){
+      result = convertTemp(val, from, to);
+    } else {
+      const baseVal = val * UNITS[cat].units[from];
+      result = baseVal / UNITS[cat].units[to];
+    }
+
+    const rounded = Math.round(result * 1e6) / 1e6;
+    convResult.textContent = `${val} ${from} = ${rounded} ${to}`;
+  }
+
+  convCategory.addEventListener('change', populateUnitSelects);
+  [convFrom, convTo, convValue].forEach(el => el.addEventListener('input', runConvert));
+  convSwap.addEventListener('click', () => {
+    const f = convFrom.value;
+    convFrom.value = convTo.value;
+    convTo.value = f;
+    runConvert();
+  });
+
+  populateUnitSelects();
+
+  // ---------- BILL SPLITTER ----------
+  const splitBill = document.getElementById('split-bill');
+  const splitTip = document.getElementById('split-tip');
+  const splitPeople = document.getElementById('split-people');
+  const splitResult = document.getElementById('split-result');
+  const splitSub = document.getElementById('split-sub');
+
+  function runSplit(){
+    const bill = parseFloat(splitBill.value) || 0;
+    const tipPct = parseFloat(splitTip.value) || 0;
+    const people = Math.max(1, parseInt(splitPeople.value) || 1);
+
+    const tipAmount = bill * (tipPct / 100);
+    const total = bill + tipAmount;
+    const perPerson = total / people;
+
+    splitResult.textContent = `${perPerson.toFixed(2)} per person`;
+    splitSub.textContent = `Tip: ${tipAmount.toFixed(2)} · Total: ${total.toFixed(2)} · Split ${people} ways`;
+  }
+
+  [splitBill, splitTip, splitPeople].forEach(el => el.addEventListener('input', runSplit));
+  runSplit();
+
+  // ---------- PERCENTAGE ----------
+  const percentModes = document.querySelectorAll('#percent-modes button');
+  const percentBlocks = {
+    of: document.getElementById('percent-of'),
+    what: document.getElementById('percent-what'),
+    change: document.getElementById('percent-change')
+  };
+  let currentPercentMode = 'of';
+
+  percentModes.forEach(btn => {
+    btn.addEventListener('click', () => {
+      percentModes.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentPercentMode = btn.dataset.mode;
+      Object.values(percentBlocks).forEach(b => b.style.display = 'none');
+      percentBlocks[currentPercentMode].style.display = 'block';
+      runPercent();
+    });
+  });
+
+  const percentResult = document.getElementById('percent-result');
+
+  function runPercent(){
+    let text = '—';
+    if (currentPercentMode === 'of'){
+      const x = parseFloat(document.getElementById('p-of-x').value);
+      const y = parseFloat(document.getElementById('p-of-y').value);
+      if (!isNaN(x) && !isNaN(y)){
+        text = `${x}% of ${y} = ${((x/100)*y).toFixed(2)}`;
+      }
+    } else if (currentPercentMode === 'what'){
+      const x = parseFloat(document.getElementById('p-what-x').value);
+      const y = parseFloat(document.getElementById('p-what-y').value);
+      if (!isNaN(x) && !isNaN(y) && y !== 0){
+        text = `${x} is ${((x/y)*100).toFixed(2)}% of ${y}`;
+      }
+    } else if (currentPercentMode === 'change'){
+      const x = parseFloat(document.getElementById('p-change-x').value);
+      const y = parseFloat(document.getElementById('p-change-y').value);
+      if (!isNaN(x) && !isNaN(y) && x !== 0){
+        const change = ((y - x) / x) * 100;
+        const dir = change >= 0 ? 'increase' : 'decrease';
+        text = `${Math.abs(change).toFixed(2)}% ${dir}`;
+      }
+    }
+    percentResult.textContent = text;
+  }
+
+  document.querySelectorAll('#percent input').forEach(el => el.addEventListener('input', runPercent));
+  runPercent();
+
+  // ---------- DATES ----------
+  const dateModes = document.querySelectorAll('#date-modes button');
+  const dateBlocks = {
+    between: document.getElementById('date-between'),
+    add: document.getElementById('date-add')
+  };
+  let currentDateMode = 'between';
+
+  dateModes.forEach(btn => {
+    btn.addEventListener('click', () => {
+      dateModes.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentDateMode = btn.dataset.mode;
+      Object.values(dateBlocks).forEach(b => b.style.display = 'none');
+      dateBlocks[currentDateMode].style.display = 'block';
+      runDate();
+    });
+  });
+
+  const dateResult = document.getElementById('date-result');
+  const dStart = document.getElementById('d-start');
+  const dEnd = document.getElementById('d-end');
+  const dBase = document.getElementById('d-base');
+  const dOffset = document.getElementById('d-offset');
+
+  function runDate(){
+    let text = '—';
+    if (currentDateMode === 'between'){
+      if (dStart.value && dEnd.value){
+        const start = new Date(dStart.value);
+        const end = new Date(dEnd.value);
+        const diffDays = Math.round((end - start) / 86400000);
+        text = `${Math.abs(diffDays)} day${Math.abs(diffDays) === 1 ? '' : 's'} ${diffDays >= 0 ? 'apart' : 'apart'}`;
+      }
+    } else if (currentDateMode === 'add'){
+      if (dBase.value && dOffset.value !== ''){
+        const base = new Date(dBase.value);
+        const offset = parseInt(dOffset.value) || 0;
+        base.setDate(base.getDate() + offset);
+        text = base.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+      }
+    }
+    dateResult.textContent = text;
+  }
+
+  [dStart, dEnd, dBase, dOffset].forEach(el => el.addEventListener('input', runDate));
+
+  // default dates to today
+  const today = new Date().toISOString().split('T')[0];
+  dStart.value = today;
+  dBase.value = today;
+  const inTenDays = new Date();
+  inTenDays.setDate(inTenDays.getDate() + 10);
+  dEnd.value = inTenDays.toISOString().split('T')[0];
+
+  runDate();
+
+  // ---------- AGE CALCULATOR ----------
+  const ageBirth = document.getElementById('age-birth');
+  const ageOn = document.getElementById('age-on');
+  const ageResult = document.getElementById('age-result');
+  const ageSub = document.getElementById('age-sub');
+
+  function runAge(){
+    if (!ageBirth.value || !ageOn.value){
+      ageResult.textContent = '—';
+      ageSub.textContent = '';
+      return;
+    }
+
+    const birth = new Date(ageBirth.value);
+    const asOf = new Date(ageOn.value);
+
+    if (asOf < birth){
+      ageResult.textContent = 'As-of date is before birth date';
+      ageSub.textContent = '';
+      return;
+    }
+
+    let years = asOf.getFullYear() - birth.getFullYear();
+    let months = asOf.getMonth() - birth.getMonth();
+    let days = asOf.getDate() - birth.getDate();
+
+    if (days < 0){
+      months -= 1;
+      const prevMonth = new Date(asOf.getFullYear(), asOf.getMonth(), 0);
+      days += prevMonth.getDate();
+    }
+    if (months < 0){
+      years -= 1;
+      months += 12;
+    }
+
+    const totalDays = Math.round((asOf - birth) / 86400000);
+
+    ageResult.textContent = `${years} years, ${months} months, ${days} days`;
+    ageSub.textContent = `Total: ${totalDays.toLocaleString()} days`;
+  }
+
+  [ageBirth, ageOn].forEach(el => el.addEventListener('input', runAge));
+
+  ageBirth.value = '1990-01-01';
+  ageOn.value = today;
+  runAge();
+
+  // ---------- TEMPERATURE CONVERTER ----------
+  const tempValue = document.getElementById('temp-value');
+  const tempFrom = document.getElementById('temp-from');
+  const tempTo = document.getElementById('temp-to');
+  const tempResultEl = document.getElementById('temp-result');
+  const tempSwap = document.getElementById('temp-swap');
+
+  const tempLabels = { c: '°C', f: '°F', k: 'K' };
+
+  function runTemp(){
+    const val = parseFloat(tempValue.value);
+    if (isNaN(val)){
+      tempResultEl.textContent = '—';
+      return;
+    }
+    const result = convertTemp(val, tempFrom.value, tempTo.value);
+    const rounded = Math.round(result * 100) / 100;
+    tempResultEl.textContent = `${val}${tempLabels[tempFrom.value]} = ${rounded}${tempLabels[tempTo.value]}`;
+  }
+
+  [tempValue, tempFrom, tempTo].forEach(el => el.addEventListener('input', runTemp));
+  tempSwap.addEventListener('click', () => {
+    const f = tempFrom.value;
+    tempFrom.value = tempTo.value;
+    tempTo.value = f;
+    runTemp();
+  });
+
+  runTemp();
+
+})();
+</script>
+
+</body>
+</html>
